@@ -9,7 +9,7 @@
 // in for /bot and /output:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
@@ -18,6 +18,11 @@ const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 mkdirSync(OUTPUT_DIR, { recursive: true });
 try {
   copyFileSync(join(BOT_DIR, 'POSTS.json'), join(OUTPUT_DIR, 'POSTS.json'));
+  // The gate reads the copy: refuse a broken list instead of handing it one.
+  const listed = JSON.parse(readFileSync(join(OUTPUT_DIR, 'POSTS.json'), 'utf8'));
+  if (!listed || !Array.isArray(listed.posts) || listed.posts.length === 0) {
+    throw new Error('POSTS.json holds no posts list');
+  }
 } catch (err) {
   console.error(`could not copy POSTS.json from ${BOT_DIR}: ${(err as Error).message}`);
   process.exit(1);
